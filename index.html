@@ -1,49 +1,61 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chat</title>
     <style>
-        body { 
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
-            background-color: #e4ebf0; 
-            display: flex; 
-            justify-content: center; 
-            padding: 20px; 
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #e4ebf0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
             margin: 0;
         }
-        #chat-container { 
-            background: white; 
-            width: 100%; 
-            max-width: 500px; 
-            border-radius: 12px; 
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
-            display: flex; 
-            flex-direction: column; 
+        #chat-container {
+            background: white;
+            width: 100%;
+            max-width: 500px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
             overflow: hidden;
         }
         .header {
-            background: #3390ec; /* Azul Telegram */
+            background: #3390ec;
             color: white;
             padding: 15px 20px;
-            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             font-weight: 600;
             font-size: 18px;
         }
-        #messages { 
-            height: 400px; 
-            overflow-y: auto; 
-            padding: 20px; 
+        #user-select {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 20px;
+            outline: none;
+            font-size: 14px;
+            font-weight: 600;
+            color: #3390ec;
+            cursor: pointer;
+        }
+        #messages {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
             display: flex;
             flex-direction: column;
             gap: 8px;
-            background-color: #9eb9ce; /* Fondo clásico de chat de Telegram */
+            background-color: #9eb9ce;
         }
-        .bubble { 
-            background: #ffffff; 
-            padding: 10px 14px; 
-            border-radius: 15px 15px 15px 0px; /* Esquina estilo Telegram */
+        .bubble {
+            background: #ffffff;
+            padding: 10px 14px;
+            border-radius: 15px 15px 15px 0px;
             align-self: flex-start;
             max-width: 80%;
             word-wrap: break-word;
@@ -51,42 +63,53 @@
             font-size: 15px;
             color: #000000;
         }
-        .input-group { 
-            display: flex; 
-            padding: 12px 15px; 
-            background: #ffffff; 
+        .bubble.mine {
+            background: #e1ffc7;
+            border-radius: 15px 15px 0px 15px;
+            align-self: flex-end;
+        }
+        .input-group {
+            display: flex;
+            padding: 12px 15px;
+            background: #ffffff;
             gap: 10px;
             align-items: center;
         }
-        input { 
-            flex: 1; 
-            padding: 12px 20px; 
-            border: none; 
-            border-radius: 25px; 
-            outline: none; 
+        input {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 25px;
+            outline: none;
             font-size: 15px;
-            background-color: #f4f4f5; /* Gris claro para el input */
+            background-color: #f4f4f5;
         }
-        button { 
-            padding: 10px 15px; 
-            background: transparent; 
-            color: #3390ec; /* Texto azul en lugar de botón sólido */
-            border: none; 
-            border-radius: 20px; 
-            cursor: pointer; 
+        button {
+            padding: 10px 15px;
+            background: transparent;
+            color: #3390ec;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
             font-weight: bold;
             font-size: 15px;
             text-transform: uppercase;
         }
-        button:hover { 
-            background: #f0f4f8; 
+        button:hover {
+            background: #f0f4f8;
         }
     </style>
 </head>
 <body>
 
     <div id="chat-container">
-        <div class="header">Chat</div>
+        <div class="header">
+            <span>Chat</span>
+            <select id="user-select">
+                <option value="1">Usuario 1</option>
+                <option value="2">Usuario 2</option>
+            </select>
+        </div>
         <div id="messages">
         </div>
         <div class="input-group">
@@ -100,27 +123,38 @@
         const messagesContainer = document.getElementById('messages');
         const messageInput = document.getElementById('input-message');
         const sendBtn = document.getElementById('btn-send');
+        const userSelect = document.getElementById('user-select');
+
+        let miUsuario = localStorage.getItem('chat_usuario') || '1';
+        userSelect.value = miUsuario;
+
+        userSelect.addEventListener('change', () => {
+            miUsuario = userSelect.value;
+            localStorage.setItem('chat_usuario', miUsuario);
+            loadMessages();
+        });
 
         async function loadMessages() {
             try {
                 const response = await fetch(`${API_URL}/mes`);
                 const json = await response.json();
-                
+
                 messagesContainer.innerHTML = '';
-                
+
                 json.data.forEach(text => {
                     const div = document.createElement('div');
-                    div.className = 'bubble';
-                    div.textContent = text;
+                    const esMio = text.startsWith(`USER ${miUsuario}:`);
+                    div.className = esMio ? 'bubble mine' : 'bubble';
+                    div.textContent = text.replace(/^USER [12]: /, '').replace(/^USER: /, '');
                     messagesContainer.appendChild(div);
                 });
-                
+
                 messagesContainer.scrollTop = messagesContainer.scrollHeight;
             } catch (error) {
                 console.error("Error fetching messages:", error);
             }
         }
-//-
+
         async function sendMessage() {
             const text = messageInput.value.trim();
             if (!text) return;
@@ -129,7 +163,7 @@
                 await fetch(`${API_URL}/mes`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ mensaje: text })
+                    body: JSON.stringify({ mensaje: text, usuario: miUsuario })
                 });
 
                 messageInput.value = '';
