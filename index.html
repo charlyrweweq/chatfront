@@ -22,6 +22,7 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
+            position: relative;
         }
         .header {
             background: #3390ec;
@@ -33,15 +34,24 @@
             font-weight: 600;
             font-size: 18px;
         }
-        #user-select {
-            padding: 6px 10px;
-            border: none;
-            border-radius: 20px;
-            outline: none;
+        .header-right {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        #yo-soy {
             font-size: 14px;
-            font-weight: 600;
-            color: #3390ec;
-            cursor: pointer;
+            font-weight: 500;
+        }
+        #btn-cambiar {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            padding: 6px 10px;
+            font-size: 13px;
+            text-transform: none;
+        }
+        #btn-cambiar:hover {
+            background: rgba(255,255,255,0.3);
         }
         #messages {
             height: 400px;
@@ -98,6 +108,50 @@
         button:hover {
             background: #f0f4f8;
         }
+        #user-modal {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            padding: 20px;
+        }
+        #user-modal.hidden {
+            display: none;
+        }
+        .modal-box {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            max-width: 300px;
+        }
+        .modal-box h2 {
+            margin: 0;
+            font-size: 20px;
+        }
+        .modal-box p {
+            margin: 0;
+            color: #555;
+            font-size: 14px;
+        }
+        .modal-box button {
+            background: #3390ec;
+            color: white;
+            width: 100%;
+            text-transform: none;
+            font-size: 16px;
+            padding: 12px;
+        }
+        .modal-box button:hover {
+            background: #2a7ad1;
+        }
     </style>
 </head>
 <body>
@@ -105,16 +159,24 @@
     <div id="chat-container">
         <div class="header">
             <span>Chat</span>
-            <select id="user-select">
-                <option value="1">Usuario 1</option>
-                <option value="2">Usuario 2</option>
-            </select>
+            <div class="header-right">
+                <span id="yo-soy"></span>
+                <button id="btn-cambiar">Cambiar</button>
+            </div>
         </div>
         <div id="messages">
         </div>
         <div class="input-group">
             <input type="text" id="input-message" placeholder="Type a message..." autocomplete="off">
             <button id="btn-send">Send</button>
+        </div>
+        <div id="user-modal">
+            <div class="modal-box">
+                <h2>¿Quién eres?</h2>
+                <p>Elige una vez, queda guardado en este dispositivo.</p>
+                <button id="btn-user-1">Soy Usuario 1</button>
+                <button id="btn-user-2">Soy Usuario 2</button>
+            </div>
         </div>
     </div>
 
@@ -123,18 +185,49 @@
         const messagesContainer = document.getElementById('messages');
         const messageInput = document.getElementById('input-message');
         const sendBtn = document.getElementById('btn-send');
-        const userSelect = document.getElementById('user-select');
+        const userModal = document.getElementById('user-modal');
+        const yoSoyLabel = document.getElementById('yo-soy');
+        const cambiarBtn = document.getElementById('btn-cambiar');
+        const btnUser1 = document.getElementById('btn-user-1');
+        const btnUser2 = document.getElementById('btn-user-2');
 
-        let miUsuario = localStorage.getItem('chat_usuario') || '1';
-        userSelect.value = miUsuario;
+        let miUsuario = localStorage.getItem('chat_usuario_v2');
 
-        userSelect.addEventListener('change', () => {
-            miUsuario = userSelect.value;
-            localStorage.setItem('chat_usuario', miUsuario);
+        function mostrarModal() {
+            userModal.classList.remove('hidden');
+        }
+
+        function ocultarModal() {
+            userModal.classList.add('hidden');
+        }
+
+        function actualizarYoSoy() {
+            yoSoyLabel.textContent = miUsuario ? `Eres Usuario ${miUsuario}` : '';
+        }
+
+        function elegirUsuario(numero) {
+            miUsuario = numero;
+            localStorage.setItem('chat_usuario_v2', numero);
+            ocultarModal();
+            actualizarYoSoy();
             loadMessages();
+        }
+
+        btnUser1.addEventListener('click', () => elegirUsuario('1'));
+        btnUser2.addEventListener('click', () => elegirUsuario('2'));
+
+        cambiarBtn.addEventListener('click', () => {
+            localStorage.removeItem('chat_usuario_v2');
+            miUsuario = null;
+            actualizarYoSoy();
+            mostrarModal();
         });
 
         async function loadMessages() {
+            if (!miUsuario) {
+                mostrarModal();
+                return;
+            }
             try {
                 const response = await fetch(`${API_URL}/mes`);
                 const json = await response.json();
@@ -156,6 +249,10 @@
         }
 
         async function sendMessage() {
+            if (!miUsuario) {
+                mostrarModal();
+                return;
+            }
             const text = messageInput.value.trim();
             if (!text) return;
 
@@ -178,7 +275,13 @@
             if (e.key === 'Enter') sendMessage();
         });
 
-        loadMessages();
+        if (miUsuario) {
+            ocultarModal();
+            actualizarYoSoy();
+            loadMessages();
+        } else {
+            mostrarModal();
+        }
         setInterval(loadMessages, 2000);
     </script>
 </body>
