@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -39,18 +39,18 @@
             gap: 8px;
             align-items: center;
         }
-        #yo-soy {
+        #you-are {
             font-size: 14px;
             font-weight: 500;
         }
-        #btn-cambiar {
+        #btn-change {
             background: rgba(255,255,255,0.2);
             color: white;
             padding: 6px 10px;
             font-size: 13px;
             text-transform: none;
         }
-        #btn-cambiar:hover {
+        #btn-change:hover {
             background: rgba(255,255,255,0.3);
         }
         #messages {
@@ -160,8 +160,8 @@
         <div class="header">
             <span>Chat</span>
             <div class="header-right">
-                <span id="yo-soy"></span>
-                <button id="btn-cambiar">Cambiar</button>
+                <span id="you-are"></span>
+                <button id="btn-change">Change</button>
             </div>
         </div>
         <div id="messages">
@@ -172,10 +172,10 @@
         </div>
         <div id="user-modal">
             <div class="modal-box">
-                <h2>¿Quién eres?</h2>
-                <p>Elige una vez, queda guardado en este dispositivo.</p>
-                <button id="btn-user-1">Soy Usuario 1</button>
-                <button id="btn-user-2">Soy Usuario 2</button>
+                <h2>Who are you?</h2>
+                <p>Choose once, it will be saved on this device.</p>
+                <button id="btn-user-1">I am User 1</button>
+                <button id="btn-user-2">I am User 2</button>
             </div>
         </div>
     </div>
@@ -186,46 +186,46 @@
         const messageInput = document.getElementById('input-message');
         const sendBtn = document.getElementById('btn-send');
         const userModal = document.getElementById('user-modal');
-        const yoSoyLabel = document.getElementById('yo-soy');
-        const cambiarBtn = document.getElementById('btn-cambiar');
+        const youAreLabel = document.getElementById('you-are');
+        const changeBtn = document.getElementById('btn-change');
         const btnUser1 = document.getElementById('btn-user-1');
         const btnUser2 = document.getElementById('btn-user-2');
 
-        let miUsuario = localStorage.getItem('chat_usuario_v2');
+        let myUser = localStorage.getItem('chat_user_v2');
 
-        function mostrarModal() {
+        function showModal() {
             userModal.classList.remove('hidden');
         }
 
-        function ocultarModal() {
+        function hideModal() {
             userModal.classList.add('hidden');
         }
 
-        function actualizarYoSoy() {
-            yoSoyLabel.textContent = miUsuario ? `Eres Usuario ${miUsuario}` : '';
+        function updateWhoAmI() {
+            youAreLabel.textContent = myUser ? `You are User ${myUser}` : '';
         }
 
-        function elegirUsuario(numero) {
-            miUsuario = numero;
-            localStorage.setItem('chat_usuario_v2', numero);
-            ocultarModal();
-            actualizarYoSoy();
+        function chooseUser(number) {
+            myUser = number;
+            localStorage.setItem('chat_user_v2', number);
+            hideModal();
+            updateWhoAmI();
             loadMessages();
         }
 
-        btnUser1.addEventListener('click', () => elegirUsuario('1'));
-        btnUser2.addEventListener('click', () => elegirUsuario('2'));
+        btnUser1.addEventListener('click', () => chooseUser('1'));
+        btnUser2.addEventListener('click', () => chooseUser('2'));
 
-        cambiarBtn.addEventListener('click', () => {
-            localStorage.removeItem('chat_usuario_v2');
-            miUsuario = null;
-            actualizarYoSoy();
-            mostrarModal();
+        changeBtn.addEventListener('click', () => {
+            localStorage.removeItem('chat_user_v2');
+            myUser = null;
+            updateWhoAmI();
+            showModal();
         });
 
         async function loadMessages() {
-            if (!miUsuario) {
-                mostrarModal();
+            if (!myUser) {
+                showModal();
                 return;
             }
             try {
@@ -236,8 +236,8 @@
 
                 json.data.forEach(text => {
                     const div = document.createElement('div');
-                    const esMio = text.startsWith(`USER ${miUsuario}:`);
-                    div.className = esMio ? 'bubble mine' : 'bubble';
+                    const isMine = text.startsWith(`USER ${myUser}:`);
+                    div.className = isMine ? 'bubble mine' : 'bubble';
                     div.textContent = text.replace(/^USER [12]: /, '').replace(/^USER: /, '');
                     messagesContainer.appendChild(div);
                 });
@@ -249,8 +249,8 @@
         }
 
         async function sendMessage() {
-            if (!miUsuario) {
-                mostrarModal();
+            if (!myUser) {
+                showModal();
                 return;
             }
             const text = messageInput.value.trim();
@@ -260,7 +260,7 @@
                 await fetch(`${API_URL}/mes`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ mensaje: text, usuario: miUsuario })
+                    body: JSON.stringify({ mensaje: text, usuario: myUser })
                 });
 
                 messageInput.value = '';
@@ -275,12 +275,12 @@
             if (e.key === 'Enter') sendMessage();
         });
 
-        if (miUsuario) {
-            ocultarModal();
-            actualizarYoSoy();
+        if (myUser) {
+            hideModal();
+            updateWhoAmI();
             loadMessages();
         } else {
-            mostrarModal();
+            showModal();
         }
         setInterval(loadMessages, 2000);
     </script>
